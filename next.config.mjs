@@ -23,6 +23,11 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
+  },
   webpack: (config) => {
     config.resolve.fallback = { fs: false, crypto: false };
     return config;

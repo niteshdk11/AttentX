@@ -3,13 +3,15 @@
 import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Barcode from "react-barcode";
 import html2canvas from "html2canvas";
 import { useRef, useState, memo, useCallback } from "react";
-import { Download, Edit, Trash2 } from "lucide-react";
+import { Download, Edit, Trash2, Printer, CreditCard, Eye } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { deleteEmployee } from "@/actions/employeeActions";
 import { toast } from "sonner";
+import { EmployeeInfoPrintModal } from "./EmployeeInfoPrintModal";
 
 // Utility functions outside component to avoid recreation
 const formatTime = (dateStr: string) => {
@@ -40,6 +42,8 @@ const EmployeeInfoCard = memo(function EmployeeInfoCard({
 }: EmployeeInfoCardProps) {
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [docPreview, setDocPreview] = useState<{ label: string; src: string } | null>(null);
 
   // ✅ SINGLE REF (correct)
   const barcodeRef = useRef<HTMLDivElement | null>(null);
@@ -86,7 +90,15 @@ const EmployeeInfoCard = memo(function EmployeeInfoCard({
       {/* Header with Employee Code and Actions */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+            onClick={() => setIsPrintModalOpen(true)}
+          >
+            <Printer className="h-4 w-4 mr-1.5" />
+            Download / Print Info
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -264,7 +276,105 @@ const EmployeeInfoCard = memo(function EmployeeInfoCard({
             </Button>
           </CardContent>
         </Card>
+
+        {/* KYC Documents Card */}
+        <Card className="md:col-span-2 lg:col-span-3">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-blue-600" />
+              KYC Documents (Aadhaar &amp; PAN)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[
+                { key: "aadhaarFront", label: "Aadhaar Card (Front)", src: employee.documents?.aadhaarFront },
+                { key: "aadhaarBack", label: "Aadhaar Card (Back)", src: employee.documents?.aadhaarBack },
+                { key: "panFront", label: "PAN Card (Front)", src: employee.documents?.panFront },
+              ].map((doc) => (
+                <div
+                  key={doc.key}
+                  className="border rounded-xl p-3 bg-slate-50/70 flex flex-col gap-2"
+                >
+                  <p className="text-sm font-semibold text-slate-700">{doc.label}</p>
+                  {doc.src ? (
+                    <>
+                      <div
+                        className="aspect-[16/10] w-full rounded-lg overflow-hidden border bg-white cursor-pointer group relative"
+                        onClick={() => setDocPreview({ label: doc.label, src: doc.src })}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={doc.src}
+                          alt={doc.label}
+                          className="w-full h-full object-contain"
+                        />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <Eye className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1 text-xs h-8"
+                          onClick={() => setDocPreview({ label: doc.label, src: doc.src })}
+                        >
+                          <Eye className="h-3.5 w-3.5 mr-1" />
+                          View
+                        </Button>
+                        <a
+                          href={doc.src}
+                          download={`${employee.empCode}_${doc.key}.jpg`}
+                          className="flex-1"
+                        >
+                          <Button size="sm" variant="secondary" className="w-full text-xs h-8">
+                            <Download className="h-3.5 w-3.5 mr-1" />
+                            Download
+                          </Button>
+                        </a>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="aspect-[16/10] w-full rounded-lg border-2 border-dashed border-slate-200 bg-white flex items-center justify-center text-xs text-slate-400">
+                      Not Uploaded
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
+
+      {/* Printable A4 Employee Info Modal */}
+      <EmployeeInfoPrintModal
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        employee={employee}
+        department={department}
+        shiftType={shiftType}
+        cycleTiming={cycleTiming}
+      />
+
+      {/* Fullscreen Document Preview Modal */}
+      <Dialog open={!!docPreview} onOpenChange={(open) => !open && setDocPreview(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{docPreview?.label}</DialogTitle>
+          </DialogHeader>
+          {docPreview && (
+            <div className="flex justify-center bg-slate-100 rounded-lg p-2 max-h-[72vh] overflow-auto">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={docPreview.src}
+                alt={docPreview.label}
+                className="max-h-[68vh] object-contain rounded"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 });

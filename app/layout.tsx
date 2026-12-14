@@ -10,12 +10,12 @@ import { InstallPrompt } from "@/components/install-prompt";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Shree Sai Engineering",
+  title: "Engineering",
   description: "Employee attendance and payroll management system",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Shree Sai",
+    title: "Engineering",
   },
   formatDetection: {
     telephone: false,

@@ -33,6 +33,8 @@ export default function LoginPage() {
             router.push("/admin/dashboard");
           } else if (res.user.role === "supervisor") {
             router.push("/dashboard");
+          } else if (res.user.role === "canteen") {
+            router.push("/canteen");
           } else {
             router.push("/");
           }

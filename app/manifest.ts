@@ -2,8 +2,8 @@ import { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Shree Sai Engineering',
-    short_name: 'Shree Sai',
+    name: 'Engineering',
+    short_name: 'Engineering',
     description: 'Employee attendance and payroll management system',
     id: '/',
     start_url: '/',

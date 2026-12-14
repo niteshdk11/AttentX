@@ -13,7 +13,7 @@ type LoginResponse =
     user: {
       id: string;
       username: string;
-      role: "admin" | "supervisor" | "user";
+      role: "admin" | "supervisor" | "canteen" | "user";
       accessedDepartments: string[];
       isSuperAdmin: boolean;
     };

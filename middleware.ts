@@ -2,13 +2,21 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getUserFromToken } from "@/lib/auth";
 
+function getRoleHome(role: string) {
+  if (role === "admin") return "/admin/dashboard";
+  if (role === "canteen") return "/canteen";
+  return "/dashboard";
+}
+
 export async function middleware(req: Request) {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
   const pathname = req.url ? new URL(req.url).pathname : "";
 
   const isProtectedRoute =
-    pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/canteen");
 
   const isAuthPage =
     pathname.startsWith("/login") || pathname.startsWith("/register");
@@ -18,16 +26,11 @@ export async function middleware(req: Request) {
     if (token) {
       const payload = await getUserFromToken(token);
       if (payload) {
-        // Logged-in users -> proper dashboard
-        const redirectUrl =
-          payload.role === "admin" ? "/admin/dashboard" : "/dashboard";
-        return NextResponse.redirect(new URL(redirectUrl, req.url));
+        return NextResponse.redirect(new URL(getRoleHome(payload.role), req.url));
       } else {
-        // Invalid token -> redirect to login
         return NextResponse.redirect(new URL("/login", req.url));
       }
     } else {
-      // Not logged-in -> redirect to login
       return NextResponse.redirect(new URL("/login", req.url));
     }
   }
@@ -45,11 +48,15 @@ export async function middleware(req: Request) {
 
     // Role-based route restriction
     if (pathname.startsWith("/admin") && payload.role !== "admin") {
-      return NextResponse.redirect(new URL("/dashboard", req.url));
+      return NextResponse.redirect(new URL(getRoleHome(payload.role), req.url));
     }
 
     if (pathname.startsWith("/dashboard") && payload.role !== "supervisor") {
-      return NextResponse.redirect(new URL("/admin/dashboard", req.url));
+      return NextResponse.redirect(new URL(getRoleHome(payload.role), req.url));
+    }
+
+    if (pathname.startsWith("/canteen") && payload.role !== "canteen") {
+      return NextResponse.redirect(new URL(getRoleHome(payload.role), req.url));
     }
 
     // Redirect admin from "/admin" to "/admin/dashboard"
@@ -67,9 +74,7 @@ export async function middleware(req: Request) {
   if (isAuthPage && token) {
     const payload = await getUserFromToken(token);
     if (payload) {
-      const redirectUrl =
-        payload.role === "admin" ? "/admin/dashboard" : "/dashboard";
-      return NextResponse.redirect(new URL(redirectUrl, req.url));
+      return NextResponse.redirect(new URL(getRoleHome(payload.role), req.url));
     }
   }
 
@@ -78,5 +83,5 @@ export async function middleware(req: Request) {
 
 // Limit middleware to specific paths
 export const config = {
-  matcher: ["/", "/login", "/register", "/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/", "/login", "/register", "/dashboard/:path*", "/admin/:path*", "/canteen/:path*"],
 };

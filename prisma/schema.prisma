@@ -18,6 +18,7 @@ model User {
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
   attendanceEntries   AttendanceEntry[]
+  deductionEntries    DeductionEntry[]
 }
 
 model SystemSetting {
@@ -79,6 +80,38 @@ model Employee {
   shiftType         ShiftType?                 @relation(fields: [shiftTypeId], references: [id])
   monthlySummaries  MonthlyAttendanceSummary[]
   faceData          FaceData[]
+  documents         EmployeeDocument?
+  deductionEntries  DeductionEntry[]
+}
+
+model EmployeeDocument {
+  id           String   @id @default(uuid())
+  employeeId   String   @unique
+  aadhaarFront String?  @db.Text
+  aadhaarBack  String?  @db.Text
+  panFront     String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model DeductionEntry {
+  id         String            @id @default(uuid())
+  employeeId String
+  category   DeductionCategory
+  itemName   String
+  amount     Float
+  notes      String?
+  date       DateTime          @default(now())
+  addedById  String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  addedBy    User?             @relation(fields: [addedById], references: [id], onDelete: SetNull)
+  employee   Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([employeeId, date])
+  @@index([category])
 }
 
 model FaceData {
@@ -167,6 +200,14 @@ model ShiftType {
 enum UserRole {
   admin
   supervisor
+  canteen
+}
+
+enum DeductionCategory {
+  canteen
+  shoes
+  advance
+  other
 }
 
 enum CycleSpan {

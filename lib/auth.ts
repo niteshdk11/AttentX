@@ -16,7 +16,7 @@ export async function getUserFromToken(token: string) {
 
     return {
       id: payload.id as string,
-      role: payload.role as "admin" | "supervisor",
+      role: payload.role as "admin" | "supervisor" | "canteen",
       accessedDepartments: (payload.accessedDepartments as string[]) || [],
       isSuperAdmin: (payload.isSuperAdmin as boolean) || false,
     };

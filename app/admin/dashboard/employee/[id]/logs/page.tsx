@@ -37,7 +37,14 @@ export default function EmployeeLogsPage() {
 
             const filtered = wallet.entries.filter((e: any) => {
                 const tzDate = new Date(e.timestamp);
-                const localDateKey = `${tzDate.getFullYear()}-${String(tzDate.getMonth() + 1).padStart(2, "0")}-${String(tzDate.getDate()).padStart(2, "0")}`;
+                const parts = new Intl.DateTimeFormat("en-AU", {
+                    timeZone: "Australia/Sydney",
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                }).formatToParts(tzDate);
+                const getPart = (type: string) => parts.find((part) => part.type === type)?.value || "";
+                const localDateKey = `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
                 return localDateKey === dateKey;
             });
 

@@ -16,20 +16,25 @@ interface AttendanceReportModalProps {
 export function AttendanceReportModal({ isOpen, onClose, employee, allEntries }: AttendanceReportModalProps) {
     const printRef = useRef<HTMLDivElement>(null);
 
-    // Default to current month
+    // Default to the current month
     const now = new Date();
-    const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const formatDateInput = (date: Date) =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const parseDateInput = (value: string) => {
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(year, month - 1, day);
+    };
 
-    const [startMonth, setStartMonth] = useState(currentMonthStr);
-    const [endMonth, setEndMonth] = useState(currentMonthStr);
+    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const [startDate, setStartDate] = useState(formatDateInput(firstDayOfMonth));
+    const [endDate, setEndDate] = useState(formatDateInput(lastDayOfMonth));
 
     const reportData = useMemo(() => {
-        if (!startMonth || !endMonth) return [];
-
-        const start = new Date(startMonth + "-01");
-        const end = new Date(endMonth + "-01");
-        end.setMonth(end.getMonth() + 1);
-        end.setDate(0); // Last day of endMonth
+        if (!startDate || !endDate) return [];
+        const start = parseDateInput(startDate);
+        const end = parseDateInput(endDate);
+        if (start > end) return [];
 
         const days: any[] = [];
         const curr = new Date(start);
@@ -70,7 +75,7 @@ export function AttendanceReportModal({ isOpen, onClose, employee, allEntries }:
         }
 
         return days.reverse(); // Show latest first
-    }, [startMonth, endMonth, allEntries]);
+    }, [startDate, endDate, allEntries]);
 
     const handlePrint = () => {
         const content = printRef.current;
@@ -96,8 +101,8 @@ export function AttendanceReportModal({ isOpen, onClose, employee, allEntries }:
                         }
                         body { font-family: 'Inter', sans-serif; color: #1e293b; }
                         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                        th { background: #0f172a !important; color: white !important; font-weight: bold; text-transform: uppercase; font-size: 10px; padding: 10px; text-align: left; }
-                        td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 11px; }
+                        th { background: #0f172a !important; color: white !important; font-weight: bold; text-transform: uppercase; font-size: 10px; padding: 5px 10px; text-align: left; }
+                        td { padding: 4px 10px; border-bottom: 1px solid #e2e8f0; font-size: 11px; }
                         .status-present { color: #16a34a; font-weight: 600; }
                         .status-absent { color: #dc2626; font-weight: 600; }
                     </style>
@@ -140,23 +145,25 @@ export function AttendanceReportModal({ isOpen, onClose, employee, allEntries }:
                 <div className="p-6 bg-slate-50 border-b flex flex-wrap gap-4 items-end">
                     <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
-                            <Calendar className="h-3 w-3" /> Start Month
+                            <Calendar className="h-3 w-3" /> Starting Date
                         </label>
                         <input
-                            type="month"
-                            value={startMonth}
-                            onChange={(e) => setStartMonth(e.target.value)}
+                            type="date"
+                            value={startDate}
+                            max={endDate}
+                            onChange={(e) => setStartDate(e.target.value)}
                             className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-400"
                         />
                     </div>
                     <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
-                            <Calendar className="h-3 w-3" /> End Month
+                            <Calendar className="h-3 w-3" /> Ending Date
                         </label>
                         <input
-                            type="month"
-                            value={endMonth}
-                            onChange={(e) => setEndMonth(e.target.value)}
+                            type="date"
+                            value={endDate}
+                            min={startDate}
+                            onChange={(e) => setEndDate(e.target.value)}
                             className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-400"
                         />
                     </div>
@@ -166,10 +173,12 @@ export function AttendanceReportModal({ isOpen, onClose, employee, allEntries }:
                     <div ref={printRef} className="bg-white p-10 shadow-lg border border-slate-200 mx-auto max-w-[800px] text-slate-800 min-h-[500px]">
                         {/* Header Section */}
                         <div className="text-center border-b-2 border-slate-900 pb-6 mb-8">
-                            <h1 className="text-2xl font-black uppercase tracking-tight text-slate-900">Shree Sai Engineering</h1>
+                            {!/nitesh/i.test(employee.name) && !/kushwaha/i.test(employee.name) && (
+                                <h1 className="text-2xl font-black uppercase tracking-tight text-slate-900">Engineering</h1>
+                            )}
                             <h2 className="text-lg font-bold text-slate-700 mt-1 uppercase tracking-widest">Attendance Report</h2>
                             <div className="mt-2 text-xs font-medium text-slate-500">
-                                Period: {new Date(startMonth + "-01").toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} — {new Date(endMonth + "-01").toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+                                Period: {parseDateInput(startDate).toLocaleDateString()} — {parseDateInput(endDate).toLocaleDateString()}
                             </div>
                         </div>
 
@@ -201,23 +210,23 @@ export function AttendanceReportModal({ isOpen, onClose, employee, allEntries }:
                         <table className="w-full">
                             <thead>
                                 <tr className="bg-slate-900 text-white">
-                                    <th className="p-3 text-left">Date</th>
-                                    <th className="p-3 text-left">Day</th>
-                                    <th className="p-3 text-center">Status</th>
-                                    <th className="p-3 text-right">First In</th>
-                                    <th className="p-3 text-right">Last Out</th>
+                                    <th className="px-3 py-2 text-left">Date</th>
+                                    <th className="px-3 py-2 text-left">Day</th>
+                                    <th className="px-3 py-2 text-center">Status</th>
+                                    <th className="px-3 py-2 text-right">First In</th>
+                                    <th className="px-3 py-2 text-right">Last Out</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {reportData.map((day, idx) => (
                                     <tr key={idx} className={idx % 2 === 0 ? "bg-slate-50/50" : "bg-white"}>
-                                        <td className="p-2.5 font-mono text-xs">{day.dateStr}</td>
-                                        <td className="p-2.5 text-xs">{day.date.toLocaleDateString(undefined, { weekday: 'short' })}</td>
-                                        <td className={`p-2.5 text-center text-xs ${day.status === 'Present' ? 'text-green-600 font-bold' : 'text-red-500 font-medium'}`}>
+                                        <td className="px-3 py-1 font-mono text-xs">{day.dateStr}</td>
+                                        <td className="px-3 py-1 text-xs">{day.date.toLocaleDateString(undefined, { weekday: 'short' })}</td>
+                                        <td className={`px-3 py-1 text-center text-xs ${day.status === 'Present' ? 'text-green-600 font-bold' : 'text-red-500 font-medium'}`}>
                                             {day.status}
                                         </td>
-                                        <td className="p-2.5 text-right font-mono text-xs">{day.firstIn}</td>
-                                        <td className="p-2.5 text-right font-mono text-xs">{day.lastOut}</td>
+                                        <td className="px-3 py-1 text-right font-mono text-xs">{day.firstIn}</td>
+                                        <td className="px-3 py-1 text-right font-mono text-xs">{day.lastOut}</td>
                                     </tr>
                                 ))}
                             </tbody>

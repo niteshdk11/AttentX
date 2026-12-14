@@ -285,6 +285,17 @@ export async function calculateWorkLogs(
     entries: RawEntry[],
     hourlyRate: number = 100
 ) {
+    const getSydneyDateKey = (timestamp: Date) => {
+        const parts = new Intl.DateTimeFormat("en-AU", {
+            timeZone: "Australia/Sydney",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+        }).formatToParts(timestamp);
+        const getPart = (type: string) => parts.find((part) => part.type === type)?.value || "";
+        return `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
+    };
+
     // Group by DATE only (not dept+date) so all paired hours on the same day
     // across different departments are merged into a single row.
     const workLogMap: Record<string, { totalMinutes: number; date: string }> = {};
@@ -301,8 +312,7 @@ export async function calculateWorkLogs(
             // Ensure the day appears in WorkLogMap even if it only has an IN scan,
             // or if the OUT scan was autoClosed (and thus excluded from hours).
             // This way the Admin can still see the day in the table to click and edit it.
-            const inDate = new Date(entry.timestamp);
-            const dateKey = `${inDate.getFullYear()}-${String(inDate.getMonth() + 1).padStart(2, "0")}-${String(inDate.getDate()).padStart(2, "0")}`;
+            const dateKey = getSydneyDateKey(entryTime);
 
             if (!workLogMap[dateKey]) {
                 workLogMap[dateKey] = { totalMinutes: 0, date: dateKey };
@@ -314,8 +324,7 @@ export async function calculateWorkLogs(
             );
             // Use the IN entry's LOCAL date as the day key so e.g. a 3 AM IST
             // scan doesn't shift to the previous UTC day (IST = UTC+5:30).
-            const inDate = new Date(lastIn.timestamp);
-            const dateKey = `${inDate.getFullYear()}-${String(inDate.getMonth() + 1).padStart(2, "0")}-${String(inDate.getDate()).padStart(2, "0")}`;
+            const dateKey = getSydneyDateKey(new Date(lastIn.timestamp));
 
             workLogMap[dateKey].totalMinutes += durationMinutes;
             lastIn = null;

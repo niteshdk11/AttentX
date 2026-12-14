@@ -33,6 +33,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Download } from "lucide-react";
+import { KycDocumentUpload, KycDocumentsValue } from "@/components/admin/KycDocumentUpload";
 
 /* ---------------- ZOD SCHEMA ---------------- */
 const employeeSchema = z.object({
@@ -93,6 +94,11 @@ export default function AddEmployeePage() {
   const [message, setMessage] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<"success" | "error">("success");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [kycDocs, setKycDocs] = useState<KycDocumentsValue>({
+    aadhaarFront: null,
+    aadhaarBack: null,
+    panFront: null,
+  });
 
   const {
     control,
@@ -177,6 +183,9 @@ export default function AddEmployeePage() {
       mobile: String(data.mobile),
       hourlyRate: Number(data.hourlyRate),
       dob: data.dob || null,
+      aadhaarFront: kycDocs.aadhaarFront,
+      aadhaarBack: kycDocs.aadhaarBack,
+      panFront: kycDocs.panFront,
     });
 
     if (res.success) {
@@ -185,6 +194,7 @@ export default function AddEmployeePage() {
       setMessageType("success");
       toast.success("Employee created successfully");
       reset();
+      setKycDocs({ aadhaarFront: null, aadhaarBack: null, panFront: null });
       setTimeout(() => downloadBarcode(res.data.empCode), 300);
     } else {
       setMessage(res.message);
@@ -417,6 +427,8 @@ export default function AddEmployeePage() {
                 <Input {...register("ifscCode")} maxLength={11} placeholder="11-character code (e.g., ABCD0123456)" />
               </InputBlock>
             </div>
+
+            <KycDocumentUpload value={kycDocs} onChange={setKycDocs} />
 
             <Button type="submit" disabled={isSubmitting} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold">
               {isSubmitting ? "Saving..." : "Create Employee"}

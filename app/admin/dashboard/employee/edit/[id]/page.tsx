@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { ChevronLeft, Trash2, ArrowLeft } from "lucide-react";
 import { useDataCache } from "@/components/providers/DataProvider";
+import { KycDocumentUpload, KycDocumentsValue } from "@/components/admin/KycDocumentUpload";
 
 export default function EditEmployeePage() {
     const router = useRouter();
@@ -32,6 +33,11 @@ export default function EditEmployeePage() {
 
     const [message, setMessage] = useState("");
     const [messageType, setMessageType] = useState<"success" | "error">("success");
+    const [kycDocs, setKycDocs] = useState<KycDocumentsValue>({
+        aadhaarFront: null,
+        aadhaarBack: null,
+        panFront: null,
+    });
 
     const [formData, setFormData] = useState({
         name: "",
@@ -115,6 +121,11 @@ export default function EditEmployeePage() {
                             : "", // ✅ IMPORTANT
 
                     });
+                    setKycDocs({
+                        aadhaarFront: emp.documents?.aadhaarFront || null,
+                        aadhaarBack: emp.documents?.aadhaarBack || null,
+                        panFront: emp.documents?.panFront || null,
+                    });
                 }
             } catch (error) {
                 toast.error("Error loading employee");
@@ -187,6 +198,9 @@ export default function EditEmployeePage() {
                 dob: formData.dob ? new Date(formData.dob) : null,
                 shiftTypeId: formData.shiftTypeId,
                 joinedAt: new Date(formData.joinedAt), // ✅ VERY IMPORTANT
+                aadhaarFront: kycDocs.aadhaarFront,
+                aadhaarBack: kycDocs.aadhaarBack,
+                panFront: kycDocs.panFront,
             };
 
             const res = await updateEmployee(employeeId, payload);
@@ -399,6 +413,9 @@ export default function EditEmployeePage() {
                                     allowNull
                                 />
                             </div>
+
+                            {/* KYC DOCUMENTS */}
+                            <KycDocumentUpload value={kycDocs} onChange={setKycDocs} />
 
                             {/* ALERT */}
                             {message && (

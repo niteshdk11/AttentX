@@ -125,6 +125,9 @@ importers:
       dayjs:
         specifier: ^1.11.10
         version: 1.11.13
+      effect:
+        specifier: ^3.22.4
+        version: 3.22.4
       embla-carousel-react:
         specifier: ^8.5.1
         version: 8.6.0(react@18.3.1)
@@ -2884,6 +2887,9 @@ packages:
 
   effect@3.18.4:
     resolution: {integrity: sha512-b1LXQJLe9D11wfnOKAk3PKxuqYshQ0Heez+y5pnkd3jLj1yx9QhM72zZ9uUrOQyNvrs2GZZd/3maL0ZV18YuDA==}
+
+  effect@3.22.4:
+    resolution: {integrity: sha512-RNshu7AXVxxDh6aS4lothhJ+QoZ4xSykbWNaaVdvDN72RMyVwhCGdALkyl1TbEydgAmRIdD1eTyJqBUGwSBGDA==}
 
   ejs@3.1.10:
     resolution: {integrity: sha512-UeJmFfOrAQS8OJWPZ4qtgHyWExa088/MtK5UEyoJGFH67cDEXkZSviOiKRCZ4Xij0zxI3JECgYs3oKx+AizQBA==}
@@ -8010,6 +8016,11 @@ snapshots:
       safe-buffer: 5.2.1
 
   effect@3.18.4:
+    dependencies:
+      '@standard-schema/spec': 1.0.0
+      fast-check: 3.23.2
+
+  effect@3.22.4:
     dependencies:
       '@standard-schema/spec': 1.0.0
       fast-check: 3.23.2

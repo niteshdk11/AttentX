@@ -49,6 +49,7 @@
     "cmdk": "^0.2.1",
     "date-fns": "^4.1.0",
     "dayjs": "^1.11.10",
+    "effect": "^3.22.4",
     "embla-carousel-react": "^8.5.1",
     "exceljs": "^4.4.0",
     "face-api.js": "^0.22.2",

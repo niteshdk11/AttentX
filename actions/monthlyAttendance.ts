@@ -264,11 +264,43 @@ async function calculateOneEmployee({
   const overtimeHours = totalOvertimeHours;
   const totalHours = totalRegularHours;
 
-  const advanceAmount = existingSummary?.advanceAmount ?? 0;
-  const deductions = (existingSummary?.deductions as any) ?? {
+  let advanceAmount = existingSummary?.advanceAmount ?? 0;
+  let deductions: Record<string, number> = (existingSummary?.deductions as any) ?? {
     shoes: 0,
     canteen: 0,
   };
+
+  // Seed deductions & advance from itemized DeductionEntry records when creating a fresh cycle summary
+  if (!existingSummary) {
+    const loggedEntries = await prisma.deductionEntry.findMany({
+      where: {
+        employeeId,
+        date: {
+          gte: cycleStart,
+          lte: cycleEnd,
+        },
+      },
+    });
+
+    const seededDeductions: Record<string, number> = { shoes: 0, canteen: 0 };
+    let seededAdvance = 0;
+
+    for (const item of loggedEntries) {
+      if (item.category === "advance") {
+        seededAdvance += item.amount;
+      } else if (item.category === "canteen") {
+        seededDeductions.canteen = (seededDeductions.canteen || 0) + item.amount;
+      } else if (item.category === "shoes") {
+        seededDeductions.shoes = (seededDeductions.shoes || 0) + item.amount;
+      } else {
+        const key = item.itemName.trim() || "other";
+        seededDeductions[key] = (seededDeductions[key] || 0) + item.amount;
+      }
+    }
+
+    advanceAmount = Math.round(seededAdvance * 100) / 100;
+    deductions = seededDeductions;
+  }
 
   // Centralized Payroll Calculation
   const { netSalary } = calculateSalaryComponents({
@@ -319,8 +351,8 @@ async function calculateOneEmployee({
       totalHours,
       hourlyRate: employee.hourlyRate,
       overtimeHours,
-      advanceAmount: 0,
-      deductions: { shoes: 0, canteen: 0 },
+      advanceAmount,
+      deductions,
       netSalary,
     },
   });

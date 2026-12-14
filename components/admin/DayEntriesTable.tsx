@@ -28,6 +28,27 @@ export default function DayEntriesTable({ entries: initialEntries, employeeId, e
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [entries, setEntries] = useState<any[]>(initialEntries);
 
+    const getSydneyTimeParts = (timestamp: string | Date) => {
+        const parts = new Intl.DateTimeFormat("en-AU", {
+            timeZone: "Australia/Sydney",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+        }).formatToParts(new Date(timestamp));
+        const hour = parts.find((part) => part.type === "hour")?.value || "00";
+        const minute = parts.find((part) => part.type === "minute")?.value || "00";
+        return { hour, minute };
+    };
+
+    const formatSydneyTimeAMPM = (timestamp: string | Date) => {
+        return new Intl.DateTimeFormat("en-AU", {
+            timeZone: "Australia/Sydney",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+        }).format(new Date(timestamp));
+    };
+
     useEffect(() => {
         (async () => {
             const res = await getDepartments();
@@ -55,17 +76,17 @@ export default function DayEntriesTable({ entries: initialEntries, employeeId, e
     const buildISO = (day: string, hhmm: string): string => {
         const [year, month, dayNum] = day.split("-").map(Number);
         const [hours, minutes] = hhmm.split(":").map(Number);
-        // new Date(year, monthIndex, day, hour, min) → interprets as LOCAL time
-        return new Date(year, month - 1, dayNum, hours, minutes, 0, 0).toISOString();
+        const offset = day >= "2026-10-04" ? 11 : 10;
+        const hh = String(hours).padStart(2, "0");
+        const mm = String(minutes).padStart(2, "0");
+        return new Date(`${day}T${hh}:${mm}:00+${String(offset).padStart(2, "0")}:00`).toISOString();
     };
 
     const onStartEdit = (entry: any) => {
-        const d = new Date(entry.timestamp);
-        const hh = String(d.getHours()).padStart(2, "0");
-        const mm = String(d.getMinutes()).padStart(2, "0");
+        const { hour, minute } = getSydneyTimeParts(entry.timestamp);
         setEditingId(entry.id);
         setEditForm({
-            time: `${hh}:${mm}`,
+            time: `${hour}:${minute}`,
             scanType: entry.scanType,
             departmentId: entry.departmentId || "",
             supervisorId: entry.scannedBy || "", // may be null for auto-closed
@@ -270,15 +291,7 @@ export default function DayEntriesTable({ entries: initialEntries, employeeId, e
 
                             // Helper → Convert Date → 12-hour time
                             const formatTimeAMPM = (ts: string) => {
-                                const date = new Date(ts);
-                                let hours = date.getHours();
-                                let minutes: any = date.getMinutes();
-                                const ampm = hours >= 12 ? "PM" : "AM";
-
-                                hours = hours % 12 || 12;
-                                if (minutes < 10) minutes = "0" + minutes;
-
-                                return `${hours}:${minutes} ${ampm}`;
+                                return formatSydneyTimeAMPM(ts);
                             };
 
                             return sortedEntries.map((e: any) => {
@@ -435,13 +448,7 @@ export default function DayEntriesTable({ entries: initialEntries, employeeId, e
                     );
 
                     const formatTimeAMPM = (ts: string) => {
-                        const date = new Date(ts);
-                        let hours = date.getHours();
-                        let minutes: any = date.getMinutes();
-                        const ampm = hours >= 12 ? "PM" : "AM";
-                        hours = hours % 12 || 12;
-                        if (minutes < 10) minutes = "0" + minutes;
-                        return `${hours}:${minutes} ${ampm}`;
+                        return formatSydneyTimeAMPM(ts);
                     };
 
                     return sortedEntries.map((e: any) => {

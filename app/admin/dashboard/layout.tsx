@@ -18,7 +18,8 @@ import {
     PlusCircle,
     FileText,
     Shield,
-    ShieldCheck
+    ShieldCheck,
+    UtensilsCrossed
 } from "lucide-react";
 
 import { DataProvider } from "@/components/providers/DataProvider";
@@ -40,6 +41,7 @@ export default function AdminLayout({
         { name: "Face Registration", href: "/admin/dashboard/register", icon: PlusCircle },
         { name: "Attendance", href: "/admin/dashboard/attendance", icon: FileText },
         { name: "Manage Supervisors", href: "/admin/dashboard/supervisors", icon: Shield },
+        { name: "Manage Canteen", href: "/admin/dashboard/canteen", icon: UtensilsCrossed },
         { name: "Manage Admins", href: "/admin/dashboard/admins", icon: ShieldCheck },
     ];
 

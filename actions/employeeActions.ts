@@ -147,6 +147,17 @@ export async function createEmployee(
       data: { employeeId: employee.id },
     });
 
+    if (data.aadhaarFront || data.aadhaarBack || data.panFront) {
+      await prisma.employeeDocument.create({
+        data: {
+          employeeId: employee.id,
+          aadhaarFront: data.aadhaarFront || null,
+          aadhaarBack: data.aadhaarBack || null,
+          panFront: data.panFront || null,
+        },
+      });
+    }
+
     return {
       success: true,
       message: "Employee created successfully",
@@ -246,6 +257,7 @@ export async function getEmployeeById(
       where: { id },
       include: {
         faceData: true,
+        documents: true,
         department: {
           include: {
             cycleTiming: true
@@ -374,12 +386,40 @@ export async function updateEmployee(
     }
 
     /* ----------------------------
+       EXTRACT KYC DOCUMENTS
+    ---------------------------- */
+    const hasDocUpdate =
+      "aadhaarFront" in updates ||
+      "aadhaarBack" in updates ||
+      "panFront" in updates;
+    const docData = {
+      aadhaarFront: updates.aadhaarFront ?? null,
+      aadhaarBack: updates.aadhaarBack ?? null,
+      panFront: updates.panFront ?? null,
+    };
+    delete updates.aadhaarFront;
+    delete updates.aadhaarBack;
+    delete updates.panFront;
+    delete updates.documents;
+
+    /* ----------------------------
        UPDATE DB
     ---------------------------- */
     const employee = await prisma.employee.update({
       where: { id },
       data: updates,
     });
+
+    if (hasDocUpdate) {
+      await prisma.employeeDocument.upsert({
+        where: { employeeId: id },
+        update: docData,
+        create: {
+          employeeId: id,
+          ...docData,
+        },
+      });
+    }
 
     return {
       success: true,
