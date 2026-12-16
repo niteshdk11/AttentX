@@ -16,7 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import EmployeeCodeSelector from "@/components/employee-code-selector";
 import {
-  Search,
   IndianRupee,
   Footprints,
   UtensilsCrossed,
@@ -91,7 +90,6 @@ export default function SupervisorDeductionsPage() {
   const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedEmployee, setSelectedEmployee] = useState<ManagedEmployee | null>(null);
 
   const [category, setCategory] = useState<DeductionCategoryType>("shoes");
@@ -124,16 +122,6 @@ export default function SupervisorDeductionsPage() {
     loadData();
   }, []);
 
-  const filteredEmployees = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return employees.slice(0, 30);
-    return employees.filter(
-      (e) =>
-        e.name.toLowerCase().includes(q) ||
-        e.empCode.toLowerCase().includes(q) ||
-        (e.department?.name || "").toLowerCase().includes(q)
-    );
-  }, [employees, searchQuery]);
 
   const handleCategoryChange = (cat: DeductionCategoryType) => {
     setCategory(cat);
@@ -235,7 +223,7 @@ export default function SupervisorDeductionsPage() {
       {/* Step 1: Select Employee */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base font-bold">1. Select Employee</CardTitle>
+          <CardTitle className="text-base font-bold">1. Scan Employee Barcode or Enter Code</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <EmployeeCodeSelector
@@ -280,51 +268,6 @@ export default function SupervisorDeductionsPage() {
             </div>
           )}
 
-          <div className="relative">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search employee by Name, EmpCode, or Department..."
-              className="pl-9"
-            />
-          </div>
-
-          {loading ? (
-            <p className="text-xs text-slate-400 text-center py-4">Loading employees...</p>
-          ) : (
-            <div className="max-h-52 overflow-y-auto border rounded-lg divide-y bg-white">
-              {filteredEmployees.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-4">
-                  No employees found in your assigned departments.
-                </p>
-              ) : (
-                filteredEmployees.map((emp) => {
-                  const isSel = selectedEmployee?.id === emp.id;
-                  return (
-                    <button
-                      key={emp.id}
-                      type="button"
-                      onClick={() => setSelectedEmployee(emp)}
-                      className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between hover:bg-indigo-50/70 transition-colors ${
-                        isSel ? "bg-indigo-50 font-semibold" : ""
-                      }`}
-                    >
-                      <div>
-                        <div className="text-sm text-slate-800">{emp.name}</div>
-                        <div className="text-xs text-slate-500 font-mono">
-                          {emp.empCode} • {emp.department?.name || "N/A"}
-                        </div>
-                      </div>
-                      {isSel && (
-                        <Badge className="bg-indigo-600 text-white text-[10px]">Selected</Badge>
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
         </CardContent>
       </Card>
 

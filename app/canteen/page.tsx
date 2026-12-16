@@ -13,10 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
-  Search,
+  ScanBarcode,
   ScanFace,
   UtensilsCrossed,
   Coffee,
@@ -73,8 +72,7 @@ export default function CanteenPortalPage() {
   const [loading, setLoading] = useState(true);
 
   // Employee selection modes
-  const [selectMode, setSelectMode] = useState<"search" | "face">("search");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [selectMode, setSelectMode] = useState<"barcode" | "face">("barcode");
   const [selectedEmployee, setSelectedEmployee] = useState<CanteenEmployee | null>(null);
   const [registeredFacesCount, setRegisteredFacesCount] = useState<number | null>(null);
 
@@ -109,16 +107,6 @@ export default function CanteenPortalPage() {
     loadData();
   }, []);
 
-  const filteredEmployees = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return employees.slice(0, 30);
-    return employees.filter(
-      (e) =>
-        e.name.toLowerCase().includes(q) ||
-        e.empCode.toLowerCase().includes(q) ||
-        (e.department?.name || "").toLowerCase().includes(q)
-    );
-  }, [employees, searchQuery]);
 
   const selectByEmpCode = (code: string) => {
     const cleaned = code.trim().toUpperCase();
@@ -133,7 +121,7 @@ export default function CanteenPortalPage() {
     setSelectedEmployee(found);
     playBeep("success");
     toast.success(`Selected ${found.name} (${found.empCode})`);
-    setSelectMode("search");
+    setSelectMode("barcode");
   };
 
   const handlePresetClick = (presetId: string) => {
@@ -272,14 +260,14 @@ export default function CanteenPortalPage() {
             <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
               <button
                 type="button"
-                onClick={() => setSelectMode("search")}
+                onClick={() => setSelectMode("barcode")}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                  selectMode === "search"
+                  selectMode === "barcode"
                     ? "bg-white text-orange-600 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Search className="h-3.5 w-3.5" /> Dropdown
+                <ScanBarcode className="h-3.5 w-3.5" /> Barcode / Code
               </button>
               <button
                 type="button"
@@ -302,7 +290,7 @@ export default function CanteenPortalPage() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {selectMode === "search" && (
+          {selectMode === "barcode" && (
             <EmployeeCodeSelector
               employees={employees}
               loading={loading}
@@ -335,57 +323,6 @@ export default function CanteenPortalPage() {
               >
                 <X className="h-4 w-4" />
               </Button>
-            </div>
-          )}
-
-          {/* Mode: Search / Dropdown */}
-          {selectMode === "search" && (
-            <div className="space-y-3">
-              <div className="relative">
-                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search employee by Name, EmpCode, or Department..."
-                  className="pl-9"
-                />
-              </div>
-
-              {loading ? (
-                <p className="text-xs text-slate-400 text-center py-4">Loading employees...</p>
-              ) : (
-                <div className="max-h-56 overflow-y-auto border rounded-lg divide-y bg-white">
-                  {filteredEmployees.length === 0 ? (
-                    <p className="text-xs text-slate-400 text-center py-4">
-                      No matching employees found.
-                    </p>
-                  ) : (
-                    filteredEmployees.map((emp) => {
-                      const isSel = selectedEmployee?.id === emp.id;
-                      return (
-                        <button
-                          key={emp.id}
-                          type="button"
-                          onClick={() => setSelectedEmployee(emp)}
-                          className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between hover:bg-orange-50/70 transition-colors ${
-                            isSel ? "bg-orange-50 font-semibold" : ""
-                          }`}
-                        >
-                          <div>
-                            <div className="text-sm text-slate-800">{emp.name}</div>
-                            <div className="text-xs text-slate-500 font-mono">
-                              {emp.empCode} • {emp.department?.name || "N/A"}
-                            </div>
-                          </div>
-                          {isSel && (
-                            <Badge className="bg-orange-600 text-white text-[10px]">Selected</Badge>
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              )}
             </div>
           )}
 
