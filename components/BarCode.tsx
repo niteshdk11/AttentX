@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useId, useState, useRef } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 
 type BarcodeScannerProps = {
@@ -8,7 +8,7 @@ type BarcodeScannerProps = {
     fps?: number;
     qrboxSize?: number;
     style?: React.CSSProperties;
-    openTriggerCount?: number; // number-based trigger for repeated scanner open
+    openTriggerCount?: number;
 };
 
 export default function BarcodeScanner({
@@ -18,124 +18,126 @@ export default function BarcodeScanner({
     style,
     openTriggerCount = 0,
 }: BarcodeScannerProps) {
+    const readerId = `barcode-reader-${useId().replace(/:/g, "")}`;
     const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
     const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
     const [scannerOpen, setScannerOpen] = useState(false);
-    const scannerRef = useRef<Html5Qrcode | null>(null);
-    const lastScannedRef = useRef<string | null>(null);
+    const [cameraError, setCameraError] = useState("");
+    const onScanRef = useRef(onScan);
+    // Serialize camera start/stop so closing or changing cameras during startup is safe.
+    const lifecycleRef = useRef<Promise<void>>(Promise.resolve());
 
-    // Detect cameras on mount
     useEffect(() => {
-        navigator.mediaDevices
-            .getUserMedia({ video: true })
-            .then((stream) => {
-                stream.getTracks().forEach((track) => track.stop());
-                return navigator.mediaDevices.enumerateDevices();
-            })
-            .then((mediaDevices) => {
-                const videoDevices = mediaDevices.filter((d) => d.kind === "videoinput");
-                setDevices(videoDevices);
+        onScanRef.current = onScan;
+    }, [onScan]);
 
-                const rearCamera = videoDevices.find((d) =>
-                    /rear|back|environment/i.test(d.label)
-                );
-                setSelectedDevice(rearCamera?.deviceId || videoDevices[0]?.deviceId || null);
-            })
-            .catch((err) => {
-                console.error("Camera access denied:", err);
-                alert("Please allow camera permissions in your browser settings.");
-            });
-    }, []);
-
-    // Open scanner whenever openTriggerCount changes
     useEffect(() => {
-        if (openTriggerCount > 0) {
-            setScannerOpen(true);
-        }
-    }, [openTriggerCount]);
-
-    // Start/Stop scanner
-    useEffect(() => {
-        if (!scannerOpen || !selectedDevice) return;
-
-        const html5QrCode = new Html5Qrcode("reader");
-
-        html5QrCode
-            .start(
-                { deviceId: { exact: selectedDevice } },
-                { fps, qrbox: { width: qrboxSize, height: qrboxSize } },
-                (decodedText) => {
-                    if (lastScannedRef.current !== decodedText) {
-                        lastScannedRef.current = decodedText;
-                        onScan(decodedText);
-
-                        // Close scanner after one scan
-                        setScannerOpen(false);
-
-                        // Reset last scanned internally after short delay
-                        setTimeout(() => (lastScannedRef.current = null), 1500);
-                    }
-                },
-                (errorMessage) => {
-                    if (!/NotFoundException/i.test(errorMessage)) {
-                        console.warn("QR scan error:", errorMessage);
-                    }
+        let active = true;
+        const loadCameras = async () => {
+            try {
+                if (!navigator.mediaDevices?.getUserMedia) {
+                    throw new Error("Camera unavailable");
                 }
-            )
-            .then(() => {
-                scannerRef.current = html5QrCode;
-            })
-            .catch((err) => console.error("Unable to start scanner:", err));
-
-        return () => {
-            if (scannerRef.current) {
-                scannerRef.current
-                    .stop()
-                    .then(() => scannerRef.current?.clear())
-                    .catch(() => { });
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                stream.getTracks().forEach((track) => track.stop());
+                if (!active) return;
+                const mediaDevices = await navigator.mediaDevices.enumerateDevices();
+                if (!active) return;
+                const cameras = mediaDevices.filter((device) => device.kind === "videoinput");
+                setDevices(cameras);
+                const rearCamera = cameras.find((device) => /rear|back|environment/i.test(device.label));
+                setSelectedDevice(rearCamera?.deviceId || cameras[0]?.deviceId || null);
+                if (!cameras.length) setCameraError("No camera found. You can enter the employee code manually.");
+            } catch {
+                if (active) setCameraError("Camera unavailable. Allow camera access in browser settings, or enter the employee code manually.");
             }
         };
-    }, [scannerOpen, selectedDevice, fps, qrboxSize, onScan]);
+        void loadCameras();
+        return () => { active = false; };
+    }, []);
+
+    useEffect(() => {
+        if (openTriggerCount > 0) setScannerOpen(true);
+    }, [openTriggerCount]);
+
+    useEffect(() => {
+        if (!scannerOpen || !selectedDevice) return;
+        let cancelled = false;
+        let scanned = false;
+        let scanner: Html5Qrcode | null = null;
+
+        lifecycleRef.current = lifecycleRef.current.then(async () => {
+            if (cancelled) return;
+            setCameraError("");
+            try {
+                scanner = new Html5Qrcode(readerId);
+                await scanner.start(
+                    { deviceId: { exact: selectedDevice } },
+                    {
+                        fps,
+                        qrbox: (width, height) => {
+                            const size = Math.min(qrboxSize, Math.floor(width * 0.85), Math.floor(height * 0.85));
+                            return { width: size, height: size };
+                        },
+                    },
+                    (decodedText) => {
+                        if (cancelled || scanned) return;
+                        scanned = true;
+                        setScannerOpen(false);
+                        onScanRef.current(decodedText);
+                    },
+                    () => { /* No readable barcode in this frame. */ }
+                );
+            } catch {
+                if (!cancelled) {
+                    setCameraError("Unable to start the camera. Try again or enter the employee code manually.");
+                    setScannerOpen(false);
+                }
+            }
+        });
+
+        return () => {
+            cancelled = true;
+            lifecycleRef.current = lifecycleRef.current.then(async () => {
+                if (!scanner) return;
+                try {
+                    if (scanner.isScanning) await scanner.stop();
+                    scanner.clear();
+                } catch { /* Camera may already be stopped. */ }
+            });
+        };
+    }, [scannerOpen, selectedDevice, fps, qrboxSize, readerId]);
 
     return (
         <div className="p-2 w-full max-w-md mx-auto">
-            {/* Camera selector */}
             {devices.length > 1 && (
                 <select
+                    aria-label="Scanner camera"
                     value={selectedDevice || ""}
-                    onChange={(e) => setSelectedDevice(e.target.value)}
+                    onChange={(event) => setSelectedDevice(event.target.value)}
                     className="border p-2 rounded mb-4 w-full"
                 >
-                    {devices.map((device, i) => (
-                        <option key={i} value={device.deviceId}>
-                            {device.label || `Camera ${i + 1}`}
+                    {devices.map((device, index) => (
+                        <option key={device.deviceId} value={device.deviceId}>
+                            {device.label || `Camera ${index + 1}`}
                         </option>
                     ))}
                 </select>
             )}
-
-            {/* Toggle button */}
             <button
-                onClick={() => setScannerOpen((prev) => !prev)}
-                className="bg-blue-500 text-white py-2 px-4 rounded mb-4 w-full"
+                type="button"
+                onClick={() => setScannerOpen((open) => !open)}
+                disabled={!selectedDevice}
+                className="bg-blue-500 text-white py-2 px-4 rounded mb-4 w-full disabled:opacity-50"
             >
                 {scannerOpen ? "Close Scanner" : "Open Scanner"}
             </button>
-
-            {/* Scanner container */}
-            {scannerOpen && (
-                <div
-                    id="reader"
-                    style={{
-                        width: "100%",
-                        maxWidth: qrboxSize,
-                        aspectRatio: "2 / 1",
-                        border: "1px solid #ccc",
-                        margin: "0 auto",
-                        ...style,
-                    }}
-                />
-            )}
+            {cameraError && <p role="alert" className="mb-3 text-sm text-red-600">{cameraError}</p>}
+            <div
+                id={readerId}
+                hidden={!scannerOpen}
+                style={{ width: "100%", margin: "0 auto", ...style }}
+            />
         </div>
     );
 }

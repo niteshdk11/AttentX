@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import EmployeeCodeSelector from "@/components/employee-code-selector";
 import {
   Search,
   IndianRupee,
@@ -237,6 +238,11 @@ export default function SupervisorDeductionsPage() {
           <CardTitle className="text-base font-bold">1. Select Employee</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          <EmployeeCodeSelector
+            employees={employees}
+            loading={loading}
+            onSelect={setSelectedEmployee}
+          />
           {selectedEmployee && (
             <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
               <div className="flex items-center justify-between gap-2">

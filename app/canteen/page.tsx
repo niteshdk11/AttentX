@@ -7,7 +7,7 @@ import {
   getDeductionEntries,
   deleteDeductionEntry,
 } from "@/actions/deductions";
-import BarcodeScanner from "@/components/BarCode";
+import EmployeeCodeSelector from "@/components/employee-code-selector";
 import SupervisorFaceScanner from "@/components/supervisor/face-scanner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,6 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   Search,
-  ScanBarcode,
   ScanFace,
   UtensilsCrossed,
   Coffee,
@@ -74,12 +73,10 @@ export default function CanteenPortalPage() {
   const [loading, setLoading] = useState(true);
 
   // Employee selection modes
-  const [selectMode, setSelectMode] = useState<"search" | "barcode" | "face">("search");
+  const [selectMode, setSelectMode] = useState<"search" | "face">("search");
   const [searchQuery, setSearchQuery] = useState("");
-  const [manualCode, setManualCode] = useState("");
   const [selectedEmployee, setSelectedEmployee] = useState<CanteenEmployee | null>(null);
   const [registeredFacesCount, setRegisteredFacesCount] = useState<number | null>(null);
-  const [scannerTrigger, setScannerTrigger] = useState(0);
 
   // Canteen item entry state
   const [selectedPreset, setSelectedPreset] = useState<string>("food");
@@ -125,9 +122,10 @@ export default function CanteenPortalPage() {
 
   const selectByEmpCode = (code: string) => {
     const cleaned = code.trim().toUpperCase();
-    if (!cleaned) return;
+    if (!cleaned || loading) return;
     const found = employees.find((e) => e.empCode.toUpperCase() === cleaned);
     if (!found) {
+      setSelectedEmployee(null);
       playBeep("error");
       toast.error(`Employee not found for code: ${cleaned}`);
       return;
@@ -285,20 +283,6 @@ export default function CanteenPortalPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectMode("barcode");
-                  setScannerTrigger((c) => c + 1);
-                }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                  selectMode === "barcode"
-                    ? "bg-white text-orange-600 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <ScanBarcode className="h-3.5 w-3.5" /> Barcode
-              </button>
-              <button
-                type="button"
                 onClick={() => setSelectMode("face")}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   selectMode === "face"
@@ -318,6 +302,13 @@ export default function CanteenPortalPage() {
         </CardHeader>
 
         <CardContent className="space-y-4">
+          {selectMode === "search" && (
+            <EmployeeCodeSelector
+              employees={employees}
+              loading={loading}
+              onSelect={setSelectedEmployee}
+            />
+          )}
           {/* Selected Employee Banner */}
           {selectedEmployee && (
             <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300">
@@ -395,37 +386,6 @@ export default function CanteenPortalPage() {
                   )}
                 </div>
               )}
-            </div>
-          )}
-
-          {/* Mode: Barcode Scan */}
-          {selectMode === "barcode" && (
-            <div className="space-y-3">
-              <div className="border rounded-lg p-2 bg-white">
-                <BarcodeScanner
-                  onScan={selectByEmpCode}
-                  fps={10}
-                  qrboxSize={280}
-                  openTriggerCount={scannerTrigger}
-                />
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  selectByEmpCode(manualCode);
-                  setManualCode("");
-                }}
-                className="flex gap-2"
-              >
-                <Input
-                  value={manualCode}
-                  onChange={(e) => setManualCode(e.target.value.toUpperCase())}
-                  placeholder="Or type EmpCode manually..."
-                />
-                <Button type="submit" className="bg-orange-600 hover:bg-orange-700 text-white">
-                  Find
-                </Button>
-              </form>
             </div>
           )}
 
