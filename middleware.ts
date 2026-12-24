@@ -70,8 +70,9 @@ export async function middleware(req: Request) {
     return response;
   }
 
-  // Prevent logged-in users from accessing login/register
-  if (isAuthPage && token) {
+  // Auth-page redirects apply to navigation. Server Actions POST to the page URL.
+  const isNavigation = req.method === "GET" || req.method === "HEAD";
+  if (isAuthPage && isNavigation && token) {
     const payload = await getUserFromToken(token);
     if (payload) {
       return NextResponse.redirect(new URL(getRoleHome(payload.role), req.url));

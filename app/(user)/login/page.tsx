@@ -5,6 +5,8 @@ import { useForm } from "react-hook-form";
 import { loginUser } from "@/actions/login"; // server action
 import { toast } from "sonner";
 
+const LOGIN_RETRY_MESSAGE = "Login couldn't be confirmed. Refresh the page and try again.";
+
 export default function LoginPage() {
   const router = useRouter();
   const {
@@ -21,32 +23,30 @@ export default function LoginPage() {
 
       const res = await loginUser(formData);
 
-      if (res.success) {
-        toast.success(res.message || "✅ Logged in successfully!", {
-          duration: 2000,
-        });
-
-
-
-        if (res.success) {
-          if (res.user.role === "admin") {
-            router.push("/admin/dashboard");
-          } else if (res.user.role === "supervisor") {
-            router.push("/dashboard");
-          } else if (res.user.role === "canteen") {
-            router.push("/canteen");
-          } else {
-            router.push("/");
-          }
-        }
-
-      } else {
-        // show server-provided error message
-        toast.error(res.message || "❌ Login failed, please try again");
+      if (!res) {
+        toast.error(LOGIN_RETRY_MESSAGE);
+        return;
       }
-    } catch (err: any) {
+
+      if (!res.success) {
+        toast.error(res.message);
+        return;
+      }
+
+      toast.success(res.message, { duration: 2000 });
+
+      if (res.user.role === "admin") {
+        router.push("/admin/dashboard");
+      } else if (res.user.role === "supervisor") {
+        router.push("/dashboard");
+      } else if (res.user.role === "canteen") {
+        router.push("/canteen");
+      } else {
+        router.push("/");
+      }
+    } catch (err) {
       console.error("Login error:", err);
-      toast.error(err?.message || "🚨 Something went wrong. Please try again.");
+      toast.error(LOGIN_RETRY_MESSAGE);
     }
   };
 
